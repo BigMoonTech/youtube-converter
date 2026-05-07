@@ -1,0 +1,71 @@
+# ─── Virtual environments ────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ─── Python artifacts ────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+*.so
+
+# Pytest / coverage / type-checker caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+
+# ─── App-specific ────────────────────────────────────────────────────────
+# Local logs / output the dev scripts may write
+*.log
+logs/
+static/uploads/
+
+# ─── Secrets / config ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ─── AI / Claude assistant files ─────────────────────────────────────────
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.claude_*
+.cursor/
+.aider*
+.continue/
+
+# ─── Editors / IDEs ──────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+*~
+
+# ─── OS noise ────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ─── Node (just in case anyone adds JS tooling later) ────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

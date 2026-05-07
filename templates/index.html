@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Transcript Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ink: { 50: '#fafaf7', 100: '#f4f2ed', 200: '#ece9e2', 300: '#d4d0c5', 400: '#9a958a', 500: '#6e6a60', 700: '#3a3833', 900: '#1a1a1a' },
+            accent: { DEFAULT: '#ff0033', dark: '#cc0029' },
+          },
+          boxShadow: {
+            soft: '0 1px 2px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.03)',
+            lift: '0 4px 24px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; }
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    body { background: #fafaf7; color: #1a1a1a; }
+    .bg-grid {
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(26,26,26,0.04) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+    .markdown h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.4em; padding-bottom: 0.4em; border-bottom: 1px solid #ece9e2; }
+    .markdown h2 { font-size: 1rem; font-weight: 600; color: #3a3833; margin: 1.2em 0 0.5em; }
+    .markdown p { margin: 0 0 0.75em; }
+    .markdown ul { padding-left: 1.25rem; margin: 0 0 0.75em; }
+    .markdown li { margin: 0 0 0.35em; }
+    .markdown code {
+      background: #f4f2ed; color: #3a3833;
+      padding: 1px 6px; border-radius: 4px; font-size: 0.85em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .markdown .ts {
+      display: inline-block; min-width: 4.5em;
+      color: #9a958a; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78em; font-weight: 500; margin-right: 0.5em;
+    }
+    .markdown strong { font-weight: 600; }
+    .markdown::-webkit-scrollbar { width: 8px; }
+    .markdown::-webkit-scrollbar-thumb { background: #d4d0c5; border-radius: 4px; }
+    .markdown::-webkit-scrollbar-thumb:hover { background: #9a958a; }
+
+    .plaintext {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #1a1a1a;
+    }
+    .plaintext .pt-meta { color: #6e6a60; font-size: 12.5px; }
+    .plaintext .pt-rule { color: #d4d0c5; font-size: 12.5px; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fade-in 0.25s ease-out; }
+
+    .pulse-dot {
+      width: 6px; height: 6px; background: #6e6a60; border-radius: 50%;
+      animation: pulse-dot 1.2s infinite ease-in-out;
+    }
+    .pulse-dot:nth-child(2) { animation-delay: 0.15s; }
+    .pulse-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes pulse-dot {
+      0%, 60%, 100% { opacity: 0.3; transform: scale(1); }
+      30% { opacity: 1; transform: scale(1.3); }
+    }
+  </style>
+</head>
+<body class="bg-grid min-h-screen">
+  <div class="max-w-4xl mx-auto px-6 py-12 sm:py-16">
+
+    <!-- Header -->
+    <header class="mb-10 fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center shadow-lift">
+          <svg viewBox="0 0 24 24" fill="white" class="w-5 h-5">
+            <path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 002.1-2.1c.4-1.9.5-3.8.5-5.8a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight">Transcript Converter</h1>
+          <p class="text-sm text-ink-500">Drop a YouTube link → markdown transcript + summary</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Input -->
+    <div class="bg-white rounded-2xl shadow-soft border border-ink-200 p-2 flex items-center gap-2 fade-in" style="animation-delay: 0.05s">
+      <input
+        id="urlInput"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="https://www.youtube.com/watch?v=…  or  youtu.be/…"
+        class="flex-1 px-4 py-3 bg-transparent text-[15px] placeholder:text-ink-400 focus:outline-none rounded-xl"
+      >
+      <button
+        id="goBtn"
+        class="px-5 py-3 bg-ink-900 hover:bg-black text-white text-sm font-medium rounded-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        <span id="btnLabel">Generate</span>
+        <span id="btnSpinner" class="spinner hidden"></span>
+      </button>
+    </div>
+
+    <!-- Status / errors -->
+    <div id="status" class="hidden mt-4 px-4 py-3 rounded-xl text-sm fade-in"></div>
+
+    <!-- Empty state -->
+    <div id="empty" class="text-center py-20 text-ink-400 text-sm fade-in" style="animation-delay: 0.1s">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ink-100 text-ink-500 text-xs">
+        <span class="pulse-dot"></span>
+        <span class="pulse-dot"></span>
+        <span class="pulse-dot"></span>
+        <span class="ml-1">Awaiting a link</span>
+      </div>
+      <p class="mt-4 text-ink-500">Paste any YouTube URL above to get started.</p>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="hidden mt-6 space-y-4">
+
+      <!-- Video meta card -->
+      <div class="bg-white rounded-2xl shadow-soft border border-ink-200 p-3 flex items-center gap-4 fade-in">
+        <div id="thumb" class="w-28 h-20 rounded-lg bg-ink-200 bg-cover bg-center flex-shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <p id="title" class="font-semibold text-[15px] truncate">—</p>
+          <p id="channel" class="text-sm text-ink-500 truncate">—</p>
+          <p id="stats" class="text-xs text-ink-400 mt-1 font-mono"></p>
+        </div>
+        <a id="ytLink" href="#" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-200 hover:bg-ink-100 text-xs text-ink-700 transition-colors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          Open
+        </a>
+      </div>
+
+      <!-- Tabs + toolbar -->
+      <div class="flex items-center justify-between gap-3 flex-wrap fade-in">
+        <div class="inline-flex bg-ink-100 p-1 rounded-xl">
+          <button data-tab="transcript" class="tab px-4 py-1.5 rounded-lg text-sm font-medium transition-colors">Transcript</button>
+          <button data-tab="summary" class="tab px-4 py-1.5 rounded-lg text-sm font-medium transition-colors">Summary</button>
+          <button data-tab="ai" class="tab px-4 py-1.5 rounded-lg text-sm font-medium transition-colors">AI Text</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyBtn" class="px-3 py-1.5 rounded-lg border border-ink-200 hover:bg-ink-100 text-xs font-medium text-ink-700 inline-flex items-center gap-1.5 transition-colors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            Copy
+          </button>
+          <button id="downloadBtn" class="px-3 py-1.5 rounded-lg border border-ink-200 hover:bg-ink-100 text-xs font-medium text-ink-700 inline-flex items-center gap-1.5 transition-colors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span id="downloadBtnLabel">Download .md</span>
+          </button>
+          <button id="downloadAllBtn" class="px-3 py-1.5 rounded-lg bg-ink-900 hover:bg-black text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            All 3
+          </button>
+        </div>
+      </div>
+
+      <!-- Markdown panel -->
+      <div id="panel" class="markdown bg-white rounded-2xl shadow-soft border border-ink-200 px-7 py-6 max-h-[640px] overflow-y-auto leading-relaxed text-[14.5px] fade-in"></div>
+
+    </div>
+
+    <footer class="mt-12 text-center text-xs text-ink-400">
+      Running locally via FastAPI + youtube-transcript-api · summary is extractive (TF-style ranking).
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 transition-all bg-ink-900 text-white text-xs px-4 py-2 rounded-lg pointer-events-none z-50"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { title: "", videoId: "", transcriptMd: "", summaryMd: "", aiText: "", currentTab: "transcript" };
+
+// ---- Markdown rendering (covers what our backend emits) ----
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function inlineMd(s) {
+  let out = escapeHtml(s);
+  out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+  out = out.replace(/\*\*\[(\d{1,2}:\d{2}(?::\d{2})?)\]\*\*/g, '<span class="ts">[$1]</span>');
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return out;
+}
+function renderMarkdown(md) {
+  const lines = md.split("\n");
+  let html = "", inList = false;
+  for (const line of lines) {
+    if (line.startsWith("# ")) {
+      if (inList) { html += "</ul>"; inList = false; }
+      html += `<h1>${escapeHtml(line.slice(2))}</h1>`;
+    } else if (line.startsWith("## ")) {
+      if (inList) { html += "</ul>"; inList = false; }
+      html += `<h2>${escapeHtml(line.slice(3))}</h2>`;
+    } else if (line.startsWith("- ")) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${inlineMd(line.slice(2))}</li>`;
+    } else if (line.trim() === "") {
+      if (inList) { html += "</ul>"; inList = false; }
+    } else {
+      if (inList) { html += "</ul>"; inList = false; }
+      html += `<p>${inlineMd(line)}</p>`;
+    }
+  }
+  if (inList) html += "</ul>";
+  return html;
+}
+
+// ---- Status / toast ----
+function showStatus(text, kind) {
+  const el = $("status");
+  el.classList.remove("hidden", "bg-ink-100", "text-ink-700", "bg-red-50", "text-red-800", "border", "border-red-200");
+  if (kind === "error") {
+    el.classList.add("bg-red-50", "text-red-800", "border", "border-red-200");
+  } else {
+    el.classList.add("bg-ink-100", "text-ink-700");
+  }
+  el.textContent = text;
+}
+function hideStatus() { $("status").classList.add("hidden"); }
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.remove("translate-y-4", "opacity-0");
+  t.classList.add("translate-y-0", "opacity-100");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => {
+    t.classList.add("translate-y-4", "opacity-0");
+    t.classList.remove("translate-y-0", "opacity-100");
+  }, 1600);
+}
+
+// ---- Tabs ----
+function renderPlainText(txt) {
+  // AI text starts with "Title: ...\nChannel: ...\nSource: ...\n---\n\n<body>".
+  // Highlight the header lines lightly, then render the body verbatim.
+  const parts = txt.split(/\n---\n/);
+  const head = parts[0] || "";
+  const body = parts.slice(1).join("\n---\n").replace(/^\n+/, "");
+  const headEsc = escapeHtml(head).replace(/\n/g, "<br>");
+  const bodyEsc = escapeHtml(body);
+  return `<div class="plaintext"><span class="pt-meta">${headEsc}</span><span class="pt-rule">--------------------------------------------------</span>\n\n${bodyEsc}</div>`;
+}
+
+function setTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll(".tab").forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle("bg-white", active);
+    b.classList.toggle("shadow-soft", active);
+    b.classList.toggle("text-ink-900", active);
+    b.classList.toggle("text-ink-500", !active);
+  });
+  if (tab === "ai") {
+    $("panel").innerHTML = renderPlainText(state.aiText);
+    $("downloadBtnLabel").textContent = "Download .txt";
+  } else {
+    const md = tab === "transcript" ? state.transcriptMd : state.summaryMd;
+    $("panel").innerHTML = renderMarkdown(md);
+    $("downloadBtnLabel").textContent = "Download .md";
+  }
+  $("panel").scrollTop = 0;
+}
+
+// ---- Download ----
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: (mime || "text/plain") + ";charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function safeFilename(s) {
+  return (s || "transcript").replace(/[^\w\s-]/g, "").replace(/\s+/g, "_").slice(0, 60) || "transcript";
+}
+
+// ---- Generate ----
+async function generate() {
+  const url = $("urlInput").value;
+  if (!url.trim()) {
+    showStatus("Paste a YouTube URL first.", "error");
+    return;
+  }
+  hideStatus();
+  $("empty").classList.add("hidden");
+  $("results").classList.add("hidden");
+  $("goBtn").disabled = true;
+  $("btnLabel").textContent = "Working…";
+  $("btnSpinner").classList.remove("hidden");
+
+  try {
+    const res = await fetch("/api/convert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showStatus(data.detail || `Request failed (HTTP ${res.status})`, "error");
+      $("empty").classList.remove("hidden");
+      return;
+    }
+
+    state.videoId = data.video_id;
+    state.title = data.title;
+    state.transcriptMd = data.transcript_md;
+    state.summaryMd = data.summary_md;
+    state.aiText = data.ai_text || "";
+
+    $("title").textContent = data.title;
+    $("channel").textContent = data.author;
+    const durMin = Math.round(data.duration_sec / 60);
+    $("stats").textContent = `${data.word_count.toLocaleString()} words · ${data.entry_count.toLocaleString()} caption lines · ~${durMin} min`;
+    $("thumb").style.backgroundImage = `url("https://i.ytimg.com/vi/${data.video_id}/mqdefault.jpg")`;
+    $("ytLink").href = `https://www.youtube.com/watch?v=${data.video_id}`;
+    $("ytLink").classList.remove("hidden");
+
+    setTab("transcript");
+    $("results").classList.remove("hidden");
+    hideStatus();
+  } catch (err) {
+    showStatus("Network error: " + (err && err.message ? err.message : String(err)), "error");
+    $("empty").classList.remove("hidden");
+  } finally {
+    $("goBtn").disabled = false;
+    $("btnLabel").textContent = "Generate";
+    $("btnSpinner").classList.add("hidden");
+  }
+}
+
+// ---- Wire-up ----
+$("goBtn").addEventListener("click", generate);
+$("urlInput").addEventListener("keydown", e => { if (e.key === "Enter") generate(); });
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+function activeContent() {
+  if (state.currentTab === "ai") return state.aiText;
+  if (state.currentTab === "summary") return state.summaryMd;
+  return state.transcriptMd;
+}
+
+$("copyBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(activeContent()); toast("Copied to clipboard"); }
+  catch { toast("Copy failed — select and copy manually"); }
+});
+$("downloadBtn").addEventListener("click", () => {
+  const base = safeFilename(state.title);
+  if (state.currentTab === "ai") {
+    downloadFile(base + "_ai.txt", state.aiText, "text/plain");
+  } else if (state.currentTab === "summary") {
+    downloadFile(base + "_summary.md", state.summaryMd, "text/markdown");
+  } else {
+    downloadFile(base + "_transcript.md", state.transcriptMd, "text/markdown");
+  }
+});
+$("downloadAllBtn").addEventListener("click", () => {
+  const base = safeFilename(state.title);
+  downloadFile(base + "_transcript.md", state.transcriptMd, "text/markdown");
+  setTimeout(() => downloadFile(base + "_summary.md", state.summaryMd, "text/markdown"), 350);
+  setTimeout(() => downloadFile(base + "_ai.txt", state.aiText, "text/plain"), 700);
+});
+</script>
+</body>
+</html>
